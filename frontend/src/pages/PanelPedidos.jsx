@@ -13,12 +13,12 @@ const PanelPedidos = () => {
       try {
         const res = await axios.get("http://localhost:8000/api/pedidos/");
 
-        // Filtrar detalles inválidos (tu lógica de heno)
+        // Ajuste: los detalles ahora se filtran usando medicamento_nombre
         const pedidosProcesados = res.data.map((pedido) => ({
           ...pedido,
-          detalles: pedido.detalles.filter((detalle) => {
-            if (!detalle.medicamento || !detalle.medicamento.nombre) return false;
-            return !detalle.medicamento.nombre.toLowerCase().includes("heno");
+          detalles: (pedido.detalles || []).filter((detalle) => {
+            if (!detalle.medicamento_nombre) return false;
+            return !detalle.medicamento_nombre.toLowerCase().includes("heno");
           }),
         }));
 
@@ -43,10 +43,14 @@ const PanelPedidos = () => {
   }
 
   if (error) {
-    return <div className="text-center text-red-600 mt-4 font-semibold">{error}</div>;
+    return (
+      <div className="text-center text-red-600 mt-4 font-semibold">
+        {error}
+      </div>
+    );
   }
 
-  const pedidosValidos = pedidos.filter((p) => p.detalles.length > 0);
+  const pedidosValidos = pedidos; // Ya no filtramos por detalles vacíos
 
   return (
     <motion.div
@@ -60,7 +64,9 @@ const PanelPedidos = () => {
       </h2>
 
       {pedidosValidos.length === 0 ? (
-        <p className="text-center text-gray-500 text-lg">No hay pedidos válidos.</p>
+        <p className="text-center text-gray-500 text-lg">
+          No hay pedidos válidos.
+        </p>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {pedidosValidos.map((pedido) => (
@@ -80,7 +86,8 @@ const PanelPedidos = () => {
 
               <p className="text-gray-600 mb-1">
                 <MapPin className="inline mr-1" size={16} />
-                <strong>Dirección:</strong> {pedido.direccion_entrega || "Sin dirección"}
+                <strong>Dirección:</strong>{" "}
+                {pedido.direccion_entrega || "Sin dirección"}
               </p>
 
               <p className="text-gray-600 mb-1">
@@ -95,9 +102,11 @@ const PanelPedidos = () => {
                   className={`px-2 py-1 rounded-md text-sm font-medium ${
                     pedido.estado === "pendiente"
                       ? "bg-yellow-100 text-yellow-700"
-                      : pedido.estado === "enviado"
-                      ? "bg-blue-100 text-blue-700"
-                      : "bg-green-100 text-green-700"
+                      : pedido.estado === "cancelado"
+                      ? "bg-red-100 text-red-700"
+                      : pedido.estado === "procesado"
+                      ? "bg-green-100 text-green-700"
+                      : "bg-blue-100 text-blue-700"
                   }`}
                 >
                   {pedido.estado}
@@ -105,18 +114,28 @@ const PanelPedidos = () => {
               </p>
 
               <p className="text-gray-600 mb-3">
-                <strong>Observaciones:</strong> {pedido.observaciones || "Ninguna"}
+                <strong>Observaciones:</strong>{" "}
+                {pedido.observaciones || "Ninguna"}
               </p>
 
               <div className="border-t pt-2">
-                <p className="font-semibold text-gray-800 mb-2">Detalles del pedido:</p>
+                <p className="font-semibold text-gray-800 mb-2">
+                  Detalles del pedido:
+                </p>
                 <ul className="list-disc list-inside text-gray-700 space-y-1">
-                  {pedido.detalles.map((detalle) => (
-                    <li key={detalle.id}>
-                      {detalle.medicamento?.nombre || "Producto desconocido"} —{" "}
-                      <span className="font-medium">Cantidad: {detalle.cantidad}</span>
-                    </li>
-                  ))}
+                  {pedido.detalles.length === 0 ? (
+                    <p className="text-gray-500">Sin detalles válidos.</p>
+                  ) : (
+                    pedido.detalles.map((detalle) => (
+                      <li key={detalle.id}>
+                        {detalle.medicamento_nombre} —
+                        <span className="font-medium">
+                          {" "}
+                          Cantidad: {detalle.cantidad}
+                        </span>
+                      </li>
+                    ))
+                  )}
                 </ul>
               </div>
             </motion.div>
