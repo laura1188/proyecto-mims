@@ -27,3 +27,5 @@ pip-wheel-metadata/
 # Python virtual env metadata
 .pytest_cache/
 htmlcov/
+
+*.zip
